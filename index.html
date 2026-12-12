@@ -254,29 +254,66 @@ async function start() {
       }
     }
   } catch (e) {}
-  function clampWalkPos(pos) {
+  let collGrid = null;
+  try {
+    const colRes = await fetch(`./rooms/${room}/collision.json${ver}`, { cache: "no-cache" });
+    if (colRes.ok) {
+      const c = await colRes.json();
+      if (c && c.type === "grid2d" && Array.isArray(c.solidRows)) collGrid = c;
+    }
+  } catch (e) {}
+
+  function isCellSolid(x, z) {
+    if (!collGrid) return false;
+    const b = collGrid.bounds;
+    if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return true;
+    const cs = collGrid.cellSize || 0.06;
+    const ox = collGrid.origin[0], oz = collGrid.origin[1];
+    const r = collGrid.cameraRadius || 0.12;
+    const ix0 = Math.floor((x - r - ox) / cs), ix1 = Math.floor((x + r - ox) / cs);
+    const iz0 = Math.floor((z - r - oz) / cs), iz1 = Math.floor((z + r - oz) / cs);
+    for (let iz = iz0; iz <= iz1; iz++) {
+      if (iz < 0 || iz >= collGrid.height) return true;
+      const row = collGrid.solidRows[iz];
+      for (let ix = ix0; ix <= ix1; ix++) {
+        if (ix < 0 || ix >= collGrid.width) return true;
+        if (row.charCodeAt(ix) === 49) return true; // '1'
+      }
+    }
+    return false;
+  }
+
+  function tryMoveWalk(dx, dz) {
+    const cur = camera.position;
+    if (collGrid) {
+      const nx = cur.x + dx, nz = cur.z + dz;
+      if (!isCellSolid(nx, nz)) { cur.x = nx; cur.z = nz; }
+      else if (!isCellSolid(nx, cur.z)) { cur.x = nx; }
+      else if (!isCellSolid(cur.x, nz)) { cur.z = nz; }
+      const b = collGrid.bounds;
+      if (b) cur.y = Math.max(b.minY, Math.min(b.maxY, home.pos.y));
+      return;
+    }
+    cur.x += dx; cur.z += dz;
     if (walkBounds) {
-      pos.x = Math.max(walkBounds.min[0], Math.min(walkBounds.max[0], pos.x));
-      pos.y = Math.max(walkBounds.min[1], Math.min(walkBounds.max[1], pos.y));
-      pos.z = Math.max(walkBounds.min[2], Math.min(walkBounds.max[2], pos.z));
+      cur.x = Math.max(walkBounds.min[0], Math.min(walkBounds.max[0], cur.x));
+      cur.y = Math.max(walkBounds.min[1], Math.min(walkBounds.max[1], cur.y));
+      cur.z = Math.max(walkBounds.min[2], Math.min(walkBounds.max[2], cur.z));
     }
     if (walkPath && walkPath.length) {
-      let best = walkPath[0], bestD2 = pos.distanceToSquared(walkPath[0]);
+      let best = walkPath[0], bestD2 = cur.distanceToSquared(walkPath[0]);
       for (let i = 1; i < walkPath.length; i++) {
-        const d2 = pos.distanceToSquared(walkPath[i]);
+        const d2 = cur.distanceToSquared(walkPath[i]);
         if (d2 < bestD2) { bestD2 = d2; best = walkPath[i]; }
       }
       const d = Math.sqrt(bestD2);
-      if (d > walkRadius) {
-        pos.sub(best).multiplyScalar(walkRadius / d).add(best);
-      }
-      pos.y = home.pos.y;
+      if (d > walkRadius) cur.sub(best).multiplyScalar(walkRadius / d).add(best);
+      cur.y = home.pos.y;
     } else {
-      // Fallback safe radius around home pose when walk_path isn't supplied yet
-      const dx = pos.x - home.pos.x, dz = pos.z - home.pos.z;
-      const d = Math.hypot(dx, dz), maxR = Math.max(homeDist * 1.4, 0.9);
-      if (d > maxR) { pos.x = home.pos.x + dx * (maxR / d); pos.z = home.pos.z + dz * (maxR / d); }
-      pos.y = home.pos.y;
+      const rx = cur.x - home.pos.x, rz = cur.z - home.pos.z;
+      const d = Math.hypot(rx, rz), maxR = Math.max(homeDist * 1.4, 0.9);
+      if (d > maxR) { cur.x = home.pos.x + rx * (maxR / d); cur.z = home.pos.z + rz * (maxR / d); }
+      cur.y = home.pos.y;
     }
   }
   const applyHome = () => { camera.position.copy(home.pos); controls.target.copy(home.target); controls.update(); };
@@ -391,8 +428,9 @@ async function start() {
       if (f || s) {
         camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
         right.crossVectors(fwd, camera.up).normalize();
-        camera.position.addScaledVector(fwd, f * moveSpeed * dt).addScaledVector(right, s * moveSpeed * dt);
-        clampWalkPos(camera.position);
+        const dx = (fwd.x * f + right.x * s) * moveSpeed * dt;
+        const dz = (fwd.z * f + right.z * s) * moveSpeed * dt;
+        tryMoveWalk(dx, dz);
       }
     } else {
       controls.update();

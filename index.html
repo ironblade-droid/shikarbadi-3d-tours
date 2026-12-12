@@ -133,7 +133,8 @@ async function loadLibraries() {
 const q = new URLSearchParams(location.search);
 const room   = (q.get("room") || "room").replace(/[^a-zA-Z0-9_-]/g, "");
 const title  = q.get("title") || room.replace(/[-_]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-const splatURL  = q.get("splat")  || `./rooms/${room}/room.spz`;
+const ver = q.get("v") ? `?v=${encodeURIComponent(q.get("v"))}` : "";
+const splatURL  = q.get("splat")  || `./rooms/${room}/room.spz${ver}`;
 const posterURL = q.get("poster") || `./rooms/${room}/poster.jpg`;
 const flip   = q.get("flip") === "1";
 

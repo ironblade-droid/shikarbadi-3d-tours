@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Shikarbadi · 3D Room Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Lato:wght@400;700&display=swap">
+<style>
+  :root { --maroon:#5B1422; --maroon-dark:#3E0D17; --gold:#C9A45C; --gold-light:#E4CC96; --cream:#F7F1E6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--maroon-dark); overflow:hidden;
+    font-family:'Lato', system-ui, -apple-system, sans-serif; color:var(--cream); }
+  #stage { position:fixed; inset:0; }
+  #stage canvas { display:block; width:100%; height:100%; touch-action:none; }
+
+  /* Cover (poster) */
+  #cover { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
+    background:var(--maroon-dark) center/cover no-repeat; transition:opacity .6s ease; }
+  #cover::after { content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(62,13,23,.35) 0%, rgba(62,13,23,.15) 45%, rgba(62,13,23,.75) 100%); }
+  #cover.hidden { opacity:0; pointer-events:none; }
+  .card { position:relative; z-index:1; text-align:center; padding:28px 26px; max-width:92vw; }
+  .eyebrow { letter-spacing:.32em; text-transform:uppercase; font-size:11px; color:var(--gold-light); margin-bottom:10px; }
+  h1 { font-family:'Playfair Display', Georgia, serif; font-weight:500; font-size:clamp(26px, 5vw, 44px);
+    margin:0 0 22px; text-shadow:0 2px 18px rgba(0,0,0,.45); }
+  .btn { display:inline-flex; align-items:center; gap:10px; cursor:pointer; border:1px solid var(--gold);
+    background:var(--maroon); color:var(--gold-light); padding:14px 28px; border-radius:999px;
+    font:700 15px/1 'Lato', sans-serif; letter-spacing:.08em; text-transform:uppercase;
+    box-shadow:0 8px 30px rgba(0,0,0,.35); transition:transform .15s ease, background .2s ease; }
+  .btn:hover { background:#6E1A2A; transform:translateY(-1px); }
+  .btn:active { transform:translateY(1px); }
+  .btn svg { width:18px; height:18px; fill:var(--gold); }
+
+  /* Progress */
+  #progress { display:none; width:min(320px, 80vw); margin:22px auto 0; }
+  #progress.on { display:block; }
+  .bar { height:4px; border-radius:4px; background:rgba(247,241,230,.25); overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--gold), var(--gold-light)); transition:width .2s ease; }
+  #pct { margin-top:8px; font-size:12px; letter-spacing:.12em; color:var(--gold-light); }
+  #msg { display:none; margin-top:16px; font-size:14px; color:var(--cream); }
+
+  /* Controls */
+  #ui { position:fixed; inset:0; z-index:5; pointer-events:none; display:none; }
+  #ui.on { display:block; }
+  .topbar { position:absolute; top:calc(12px + env(safe-area-inset-top)); left:14px; right:14px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .room-title { font-family:'Playfair Display', Georgia, serif; font-size:18px; color:var(--cream);
+    text-shadow:0 1px 10px rgba(0,0,0,.6); }
+  .room-title small { display:block; font:400 10px 'Lato', sans-serif; letter-spacing:.3em; text-transform:uppercase; color:var(--gold-light); }
+  .tools { display:flex; gap:8px; pointer-events:auto; }
+  .tool { width:42px; height:42px; border-radius:50%; border:1px solid rgba(201,164,92,.8); background:rgba(91,20,34,.82);
+    color:var(--gold-light); display:flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(6px); }
+  .tool svg { width:19px; height:19px; fill:currentColor; }
+  .tool.active { background:var(--gold); color:var(--maroon-dark); }
+  .hint { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom));
+    font-size:12px; letter-spacing:.06em; color:rgba(247,241,230,.9); background:rgba(62,13,23,.6);
+    padding:8px 14px; border-radius:999px; border:1px solid rgba(201,164,92,.35); white-space:nowrap; max-width:94vw;
+    overflow:hidden; text-overflow:ellipsis; transition:opacity 1s ease; }
+  .brand { position:absolute; right:14px; bottom:calc(16px + env(safe-area-inset-bottom)); font-size:10px;
+    letter-spacing:.28em; text-transform:uppercase; color:rgba(228,204,150,.75); }
+  #joy { position:absolute; left:22px; bottom:calc(58px + env(safe-area-inset-bottom)); width:110px; height:110px;
+    border-radius:50%; border:1px solid rgba(201,164,92,.6); background:rgba(91,20,34,.45); display:none;
+    pointer-events:auto; touch-action:none; }
+  #joy.on { display:block; }
+  #knob { position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%;
+    background:rgba(201,164,92,.85); }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/2.4.0/spark.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="cover">
+  <div class="card">
+    <div class="eyebrow">Shikarbadi · Virtual Tour</div>
+    <h1 id="coverTitle">Room Walkthrough</h1>
+    <button class="btn" id="enterBtn" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 14.5v-9l7 4.5-7 4.5z"/></svg>
+      Explore Room in 3D
+    </button>
+    <div id="progress"><div class="bar"><i id="barFill"></i></div><div id="pct">Loading 3D · 0%</div></div>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="ui">
+  <div class="topbar">
+    <div class="room-title"><small>Shikarbadi</small><span id="roomTitle">Room</span></div>
+    <div class="tools">
+      <button class="tool" id="walkBtn" title="Walk mode (first person)" aria-label="Walk mode">
+        <svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5.6 5.6 0 0 1-4.6-2.4l-1-1.6a2 2 0 0 0-2.3-.7L6 8.3V13h2V9.6l1.8-.7z"/></svg>
+      </button>
+      <button class="tool" id="resetBtn" title="Reset view" aria-label="Reset view">
+        <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+      </button>
+      <button class="tool" id="fsBtn" title="Fullscreen" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div class="brand">Shikarbadi Hotels</div>
+</div>
+
+<script type="module">
+// Libraries are loaded only after the visitor taps "Explore Room in 3D",
+// so the hotel page / cover stays instant (poster + button only).
+let THREE, OrbitControls, SparkRenderer, SplatMesh;
+async function loadLibraries() {
+  [THREE, { OrbitControls }, { SparkRenderer, SplatMesh }] = await Promise.all([
+    import("three"),
+    import("three/addons/controls/OrbitControls.js"),
+    import("@sparkjsdev/spark"),
+  ]);
+}
+
+// ---------- URL parameters: one template for every room ----------
+// ?room=<slug>&title=<Room Name>&splat=<url>&poster=<url>&flip=1
+const q = new URLSearchParams(location.search);
+const room   = (q.get("room") || "room").replace(/[^a-zA-Z0-9_-]/g, "");
+const title  = q.get("title") || room.replace(/[-_]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const splatURL  = q.get("splat")  || `./rooms/${room}/room.spz`;
+const posterURL = q.get("poster") || `./rooms/${room}/poster.jpg`;
+const flip   = q.get("flip") === "1";
+
+const isTouch = matchMedia("(pointer: coarse)").matches;
+const $ = id => document.getElementById(id);
+$("coverTitle").textContent = title;
+$("roomTitle").textContent = title;
+document.title = `Shikarbadi · ${title}`;
+
+// Poster only: the 3D file is NOT downloaded until the visitor taps.
+const cover = $("cover");
+const posterImg = new Image();
+posterImg.onload = () => { cover.style.backgroundImage = `url("${posterURL}")`; };
+posterImg.src = posterURL;
+
+let started = false;
+$("enterBtn").addEventListener("click", () => { if (!started) { started = true; start(); } });
+
+function showError(text) {
+  $("progress").classList.remove("on");
+  $("msg").style.display = "block";
+  $("msg").textContent = text;
+  $("enterBtn").style.display = "inline-flex";
+  started = false;
+}
+
+async function fetchWithProgress(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!res.body) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader();
+  const chunks = []; let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.length;
+    onProgress(loaded, total);
+  }
+  const out = new Uint8Array(loaded); let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.length; }
+  return out;
+}
+
+async function start() {
+  $("enterBtn").style.display = "none";
+  $("progress").classList.add("on");
+  $("msg").style.display = "none";
+  try {
+    await loadLibraries();
+  } catch (e) {
+    showError("The 3D viewer could not be loaded. Please check your connection and try again.");
+    return;
+  }
+  const setPct = p => { $("barFill").style.width = `${p}%`; $("pct").textContent = `Loading 3D · ${p}%`; };
+
+  let bytes;
+  try {
+    bytes = await fetchWithProgress(splatURL, (l, t) => setPct(t ? Math.min(99, Math.round(l / t * 100)) : 0));
+  } catch (e) {
+    showError("The 3D room could not be loaded. Please check your connection and try again.");
+    return;
+  }
+  setPct(100);
+  $("pct").textContent = "Preparing the room…";
+
+  // ---------- Renderer / scene (created only now, keeps first load light) ----------
+  const stage = $("stage");
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(65, stage.clientWidth / stage.clientHeight, 0.01, 200);
+  const spark = new SparkRenderer({ renderer });
+  scene.add(spark);
+
+  const splat = new SplatMesh({ fileBytes: bytes, fileName: "room.spz" });
+  if (flip) splat.rotation.z = Math.PI;
+  scene.add(splat);
+  try {
+    await splat.initialized;
+  } catch (e) {
+    showError("The 3D room file could not be opened.");
+    return;
+  }
+
+  // ---------- Frame the room from its bounding box ----------
+  let box;
+  try { box = splat.getBoundingBox(true); } catch (e) { box = null; }
+  if (!box || box.isEmpty()) box = new THREE.Box3(new THREE.Vector3(-3, -1.5, -3), new THREE.Vector3(3, 1.5, 3));
+  if (flip) { box = box.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI)); }
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(0.5, Math.min(size.x, size.z) * 0.5);
+  const home = {
+    pos: new THREE.Vector3(center.x, center.y + size.y * 0.05, center.z + radius * 0.55),
+    target: new THREE.Vector3(center.x, center.y, center.z - radius * 0.45),
+  };
+  const applyHome = () => { camera.position.copy(home.pos); controls.target.copy(home.target); controls.update(); };
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.rotateSpeed = 0.55;
+  controls.zoomSpeed = 0.7;
+  controls.panSpeed = 0.6;
+  controls.minDistance = 0.05;
+  controls.maxDistance = Math.max(size.x, size.y, size.z) * 1.2;
+  controls.screenSpacePanning = true;
+  applyHome();
+
+  // ---------- Reveal ----------
+  cover.classList.add("hidden");
+  setTimeout(() => { cover.style.display = "none"; }, 650);
+  $("ui").classList.add("on");
+  const hint = $("hint");
+  hint.textContent = isTouch ? "Drag to look around · Pinch to zoom · Two fingers to move"
+                             : "Drag to look around · Scroll to zoom · Right-drag to move";
+  setTimeout(() => { hint.style.opacity = "0"; }, 6000);
+
+  // ---------- Walk mode (first person) ----------
+  let walking = false;
+  const keys = new Set();
+  const joy = { x: 0, y: 0, id: null };
+  const moveSpeed = Math.max(0.6, radius * 0.9); // metres-ish per second, scaled to room size
+  const look = { active: false, x: 0, y: 0, id: null };
+  const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+  function setWalking(on) {
+    walking = on;
+    $("walkBtn").classList.toggle("active", on);
+    $("joy").classList.toggle("on", on && isTouch);
+    controls.enabled = !on;
+    if (on) {
+      euler.setFromQuaternion(camera.quaternion);
+      hint.textContent = isTouch ? "Drag to look · Use the pad to walk" : "Drag to look · WASD / arrow keys to walk";
+    } else {
+      // hand back to orbit: put the orbit target in front of the camera
+      const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+      controls.target.copy(camera.position).addScaledVector(dir, radius * 0.6);
+      controls.update();
+      hint.textContent = isTouch ? "Drag to look around · Pinch to zoom · Two fingers to move"
+                                 : "Drag to look around · Scroll to zoom · Right-drag to move";
+    }
+    hint.style.opacity = "1";
+    setTimeout(() => { hint.style.opacity = "0"; }, 5000);
+  }
+  $("walkBtn").addEventListener("click", () => setWalking(!walking));
+  $("resetBtn").addEventListener("click", () => { if (walking) setWalking(false); applyHome(); });
+  $("fsBtn").addEventListener("click", () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+    else (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+  });
+
+  window.addEventListener("keydown", e => keys.add(e.key.toLowerCase()));
+  window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+
+  const canvas = renderer.domElement;
+  canvas.addEventListener("pointerdown", e => { if (walking) { look.active = true; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; } });
+  canvas.addEventListener("pointermove", e => {
+    if (!walking || !look.active || e.pointerId !== look.id) return;
+    const dx = e.clientX - look.x, dy = e.clientY - look.y;
+    look.x = e.clientX; look.y = e.clientY;
+    euler.setFromQuaternion(camera.quaternion);
+    euler.y -= dx * 0.004;
+    euler.x = Math.max(-1.3, Math.min(1.3, euler.x - dy * 0.004));
+    camera.quaternion.setFromEuler(euler);
+  });
+  const endLook = e => { if (e.pointerId === look.id) look.active = false; };
+  canvas.addEventListener("pointerup", endLook);
+  canvas.addEventListener("pointercancel", endLook);
+
+  // Touch joystick for walking
+  const joyEl = $("joy"), knob = $("knob");
+  const joyUpdate = e => {
+    const r = joyEl.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
+    joy.x = dx; joy.y = dy;
+    knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
+  };
+  joyEl.addEventListener("pointerdown", e => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyUpdate(e); });
+  joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) joyUpdate(e); });
+  const joyEnd = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; } };
+  joyEl.addEventListener("pointerup", joyEnd);
+  joyEl.addEventListener("pointercancel", joyEnd);
+
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (walking) {
+      let f = 0, s = 0;
+      if (keys.has("w") || keys.has("arrowup")) f += 1;
+      if (keys.has("s") || keys.has("arrowdown")) f -= 1;
+      if (keys.has("d") || keys.has("arrowright")) s += 1;
+      if (keys.has("a") || keys.has("arrowleft")) s -= 1;
+      f -= joy.y; s += joy.x;
+      if (f || s) {
+        camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+        right.crossVectors(fwd, camera.up).normalize();
+        camera.position.addScaledVector(fwd, f * moveSpeed * dt).addScaledVector(right, s * moveSpeed * dt);
+      }
+    } else {
+      controls.update();
+    }
+    renderer.render(scene, camera);
+  });
+
+  const onResize = () => {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  };
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", () => setTimeout(onResize, 250));
+}
+</script>
+</body>
+</html>

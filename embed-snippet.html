@@ -1,0 +1,22 @@
+<!--
+  Shikarbadi 3D room embed - paste where the walkthrough should appear on the website.
+  Replace VIEWER_URL with the hosted viewer address, and set room / title.
+  - loading="lazy"  : the iframe (and nothing of the 3D file) loads only when scrolled near.
+  - The viewer itself shows only poster.jpg until the visitor taps "Explore Room in 3D".
+  - allow="fullscreen" lets visitors open the walkthrough full screen.
+  Rooms are hosted next to the viewer, e.g. VIEWER_URL/rooms/royal-suite/room.spz + poster.jpg
+-->
+<div style="position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#3E0D17;border:1px solid #C9A45C;">
+  <iframe
+    src="VIEWER_URL/tour/?room=royal-suite&amp;title=Royal%20Suite"
+    title="Royal Suite - 3D walkthrough"
+    loading="lazy"
+    allow="fullscreen"
+    allowfullscreen
+    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+  ></iframe>
+</div>
+
+<!-- Phone screens: a taller frame looks better. Optional CSS to add to the site:
+@media (max-width: 700px) { .shikarbadi-3d { aspect-ratio: 3/4 !important; } }
+-->

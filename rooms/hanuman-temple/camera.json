@@ -1,14 +1,14 @@
 {
   "position": [
     -0.22,
-    0.04,
-    0.58
+    0.0,
+    -0.75
   ],
   "target": [
     -0.22,
-    -0.08,
-    -0.18
+    -0.1,
+    -0.15
   ],
-  "fov": 65,
-  "notes": "Eye-level front view standing inside the temple hall facing the Hanuman shrine (RUB +Y up)."
+  "fov": 60,
+  "notes": "Standing straight in front of the open shrine doorway (-Z side) facing the Hanuman idol (RUB +Y up)."
 }

@@ -236,6 +236,16 @@ async function start() {
     pos: new THREE.Vector3(center.x, center.y + size.y * 0.05, center.z + radius * 0.55),
     target: new THREE.Vector3(center.x, center.y, center.z - radius * 0.45),
   };
+  try {
+    const camRes = await fetch(`./rooms/${room}/camera.json${ver}`, { cache: "no-cache" });
+    if (camRes.ok) {
+      const cam = await camRes.json();
+      if (Array.isArray(cam.position) && cam.position.length === 3 && Array.isArray(cam.target) && cam.target.length === 3) {
+        home.pos.set(cam.position[0], cam.position[1], cam.position[2]);
+        home.target.set(cam.target[0], cam.target[1], cam.target[2]);
+      }
+    }
+  } catch (e) {}
   const applyHome = () => { camera.position.copy(home.pos); controls.target.copy(home.target); controls.update(); };
 
   const controls = new OrbitControls(camera, renderer.domElement);

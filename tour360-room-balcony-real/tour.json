@@ -1,0 +1,112 @@
+{
+  "title": "Shikarbadi \u00b7 Room with Balcony (Real 3D Scan)",
+  "rooms": [
+    {
+      "id": "center",
+      "label": "Room Center",
+      "short": "Center",
+      "lon": 135.0,
+      "lat": -5.0,
+      "fov": 78,
+      "hotspots": [
+        {
+          "to": "bedside",
+          "lon": 49.3,
+          "lat": -24.0,
+          "label": "Bedside"
+        },
+        {
+          "to": "entrance",
+          "lon": 79.1,
+          "lat": -22.0,
+          "label": "Entrance Side"
+        }
+      ],
+      "full": "panos/center-4096x2048.jpg",
+      "mid": "panos/center-3072x1536.jpg",
+      "mobile": "panos/center-2048x1024.jpg",
+      "preview": "panos/center-1024x512.jpg"
+    },
+    {
+      "id": "bedside",
+      "label": "Bedside",
+      "short": "Bedside",
+      "lon": 175.0,
+      "lat": -8.0,
+      "fov": 78,
+      "hotspots": [
+        {
+          "to": "center",
+          "lon": 229.3,
+          "lat": -24.0,
+          "label": "Room Center"
+        },
+        {
+          "to": "entrance",
+          "lon": 111.8,
+          "lat": -24.0,
+          "label": "Entrance Side"
+        }
+      ],
+      "full": "panos/bedside-4096x2048.jpg",
+      "mid": "panos/bedside-3072x1536.jpg",
+      "mobile": "panos/bedside-2048x1024.jpg",
+      "preview": "panos/bedside-1024x512.jpg"
+    },
+    {
+      "id": "entrance",
+      "label": "Entrance Side",
+      "short": "Entrance",
+      "lon": 165.0,
+      "lat": -8.0,
+      "fov": 78,
+      "hotspots": [
+        {
+          "to": "bedside",
+          "lon": 291.8,
+          "lat": -24.0,
+          "label": "Bedside"
+        },
+        {
+          "to": "center",
+          "lon": 259.1,
+          "lat": -20.0,
+          "label": "Room Center"
+        }
+      ],
+      "full": "panos/entrance-4096x2048.jpg",
+      "mid": "panos/entrance-3072x1536.jpg",
+      "mobile": "panos/entrance-2048x1024.jpg",
+      "preview": "panos/entrance-1024x512.jpg"
+    }
+  ],
+  "plan": {
+    "image": "plan-mini.jpg",
+    "rooms": {
+      "center": {
+        "x": 0.5266,
+        "y": 0.4845,
+        "w": 0.11,
+        "h": 0.11,
+        "cx": 0.5816,
+        "cy": 0.5395
+      },
+      "bedside": {
+        "x": 0.4121,
+        "y": 0.6161,
+        "w": 0.11,
+        "h": 0.11,
+        "cx": 0.4671,
+        "cy": 0.6711
+      },
+      "entrance": {
+        "x": 0.4976,
+        "y": 0.3661,
+        "w": 0.11,
+        "h": 0.11,
+        "cx": 0.5526,
+        "cy": 0.4211
+      }
+    }
+  }
+}

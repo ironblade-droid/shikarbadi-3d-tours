@@ -1,0 +1,146 @@
+{
+ "title": "Shikarbadi \u00b7 Room with Balcony",
+ "rooms": [
+  {
+   "id": "center",
+   "label": "Room Center",
+   "short": "Room Center",
+   "lon": 185.0,
+   "lat": -9.9,
+   "fov": 80,
+   "hotspots": [
+    {
+     "to": "bedside",
+     "lon": 96.4,
+     "lat": -30.0,
+     "label": "Bedside"
+    },
+    {
+     "to": "doorway",
+     "lon": 224.0,
+     "lat": -18.5,
+     "label": "Balcony Door"
+    }
+   ],
+   "full": "panos/center-4096x2048.jpg",
+   "mid": "panos/center-3072x1536.jpg",
+   "mobile": "panos/center-2048x1024.jpg",
+   "preview": "panos/center-1024x512.jpg"
+  },
+  {
+   "id": "bedside",
+   "label": "Bedside",
+   "short": "Bedside",
+   "lon": 240.2,
+   "lat": -5.0,
+   "fov": 80,
+   "hotspots": [
+    {
+     "to": "center",
+     "lon": 276.4,
+     "lat": -30.0,
+     "label": "Room Center"
+    },
+    {
+     "to": "doorway",
+     "lon": 242.2,
+     "lat": -13.4,
+     "label": "Balcony Door"
+    }
+   ],
+   "full": "panos/bedside-4096x2048.jpg",
+   "mid": "panos/bedside-3072x1536.jpg",
+   "mobile": "panos/bedside-2048x1024.jpg",
+   "preview": "panos/bedside-1024x512.jpg"
+  },
+  {
+   "id": "doorway",
+   "label": "Balcony Door",
+   "short": "Balcony Door",
+   "lon": 270.0,
+   "lat": -0.3,
+   "fov": 82,
+   "hotspots": [
+    {
+     "to": "balcony",
+     "lon": 270.0,
+     "lat": -30.0,
+     "label": "Balcony"
+    },
+    {
+     "to": "center",
+     "lon": 44.0,
+     "lat": -18.5,
+     "label": "Room Center"
+    },
+    {
+     "to": "bedside",
+     "lon": 62.2,
+     "lat": -13.4,
+     "label": "Bedside"
+    }
+   ],
+   "full": "panos/doorway-4096x2048.jpg",
+   "mid": "panos/doorway-3072x1536.jpg",
+   "mobile": "panos/doorway-2048x1024.jpg",
+   "preview": "panos/doorway-1024x512.jpg"
+  },
+  {
+   "id": "balcony",
+   "label": "Balcony",
+   "short": "Balcony",
+   "lon": 270.0,
+   "lat": -2.3,
+   "fov": 85,
+   "hotspots": [
+    {
+     "to": "doorway",
+     "lon": 90.0,
+     "lat": -30.0,
+     "label": "Balcony Door"
+    }
+   ],
+   "full": "panos/balcony-4096x2048.jpg",
+   "mid": "panos/balcony-3072x1536.jpg",
+   "mobile": "panos/balcony-2048x1024.jpg",
+   "preview": "panos/balcony-1024x512.jpg"
+  }
+ ],
+ "plan": {
+  "image": "plan-mini.jpg",
+  "rooms": {
+   "center": {
+    "x": 0.5616,
+    "y": 0.2429,
+    "w": 0.14,
+    "h": 0.155,
+    "cx": 0.6316,
+    "cy": 0.3204
+   },
+   "bedside": {
+    "x": 0.7633,
+    "y": 0.2682,
+    "w": 0.14,
+    "h": 0.155,
+    "cx": 0.8333,
+    "cy": 0.3456
+   },
+   "doorway": {
+    "x": 0.3072,
+    "y": 0.5342,
+    "w": 0.14,
+    "h": 0.155,
+    "cx": 0.3772,
+    "cy": 0.6117
+   },
+   "balcony": {
+    "x": 0.1668,
+    "y": 0.5342,
+    "w": 0.14,
+    "h": 0.155,
+    "cx": 0.2368,
+    "cy": 0.6117
+   }
+  }
+ }
+}

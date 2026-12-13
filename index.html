@@ -283,7 +283,27 @@ async function start() {
     return false;
   }
 
+  // Collision sub-stepping: split large moves into <= 0.03 unit steps so the
+  // camera can never tunnel through a thin wall, bed edge or furniture cell,
+  // even on a frame-rate hitch.
+  const MAX_SUBSTEP = 0.03;
   function tryMoveWalk(dx, dz) {
+    const len = Math.hypot(dx, dz);
+    if (len > MAX_SUBSTEP) {
+      const n = Math.ceil(len / MAX_SUBSTEP);
+      const sx = dx / n, sz = dz / n;
+      for (let i = 0; i < n; i++) {
+        const bx = camera.position.x, bz = camera.position.z;
+        tryMoveWalkStep(sx, sz);
+        // fully blocked on both axes -> stop here
+        if (camera.position.x === bx && camera.position.z === bz) break;
+      }
+      return;
+    }
+    tryMoveWalkStep(dx, dz);
+  }
+
+  function tryMoveWalkStep(dx, dz) {
     const cur = camera.position;
     if (collGrid) {
       const nx = cur.x + dx, nz = cur.z + dz;
@@ -345,17 +365,46 @@ async function start() {
   let walking = false;
   const keys = new Set();
   const joy = { x: 0, y: 0, id: null };
-  const moveSpeed = Math.min(0.65, Math.max(0.35, homeDist * 0.65));
-  const look = { active: false, x: 0, y: 0, id: null };
+  const joyEl = $("joy"), knob = $("knob");
+  // Calm, natural walking pace (~45% of the previous speed).
+  const moveSpeed = Math.min(0.28, Math.max(0.14, homeDist * 0.28));
+  const look = { active: false, x: 0, y: 0, id: null, pointers: new Set() };
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+  // Smoothed look state: input writes target*, the loop eases current* toward it.
+  let targetYaw = 0, targetPitch = 0, currentYaw = 0, currentPitch = 0;
+  const PITCH_LIMIT = 1.05;
+  const LOOK_EASE = 14;
+  const clampPitch = p => Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, p));
+  function syncLookFromCamera() {
+    euler.setFromQuaternion(camera.quaternion);
+    targetYaw = currentYaw = euler.y;
+    targetPitch = currentPitch = clampPitch(euler.x);
+  }
+  function applyLook() {
+    euler.set(currentPitch, currentYaw, 0, "YXZ");
+    camera.quaternion.setFromEuler(euler);
+  }
+  function resetLookMotion() {
+    look.active = false; look.id = null; look.pointers.clear();
+  }
+
+  // Smoothed walk velocity (world X/Z), eased toward the target velocity.
+  let velX = 0, velZ = 0;
+  const JOY_DEADZONE = 0.12;
+  const ACCEL_RATE = 8, DECEL_RATE = 10;
 
   function setWalking(on) {
     walking = on;
     $("walkBtn").classList.toggle("active", on);
     $("joy").classList.toggle("on", on);
     controls.enabled = !on;
+    velX = velZ = 0;
+    resetLookMotion();
+    joy.x = joy.y = 0; knob.style.transform = "";
     if (on) {
-      euler.setFromQuaternion(camera.quaternion);
+      syncLookFromCamera();
+      applyLook();
       hint.textContent = "Use joystick to walk · Drag anywhere to look around";
     } else {
       const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
@@ -368,7 +417,12 @@ async function start() {
     setTimeout(() => { hint.style.opacity = "0"; }, 5000);
   }
   $("walkBtn").addEventListener("click", () => setWalking(!walking));
-  $("resetBtn").addEventListener("click", () => { applyHome(); if (walking) euler.setFromQuaternion(camera.quaternion); });
+  $("resetBtn").addEventListener("click", () => {
+    applyHome();
+    velX = velZ = 0;
+    resetLookMotion();
+    if (walking) { syncLookFromCamera(); applyLook(); }
+  });
   // Default into walk mode with joystick embedded on screen
   setWalking(true);
   $("fsBtn").addEventListener("click", () => {
@@ -381,23 +435,36 @@ async function start() {
   window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 
   const canvas = renderer.domElement;
-  canvas.addEventListener("pointerdown", e => { if (walking) { look.active = true; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; } });
+  // Look-around: only one pointer owns the look; extra fingers (pinch) are ignored
+  // in walk mode, and the joystick's pointer can never drive the look.
+  canvas.addEventListener("pointerdown", e => {
+    if (!walking) return;
+    if (joy.id !== null && e.pointerId === joy.id) return;
+    look.pointers.add(e.pointerId);
+    if (look.active || look.pointers.size > 1) return; // ignore extra fingers
+    look.active = true; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY;
+  });
   canvas.addEventListener("pointermove", e => {
     if (!walking || !look.active || e.pointerId !== look.id) return;
-    const dx = e.clientX - look.x, dy = e.clientY - look.y;
+    if (look.pointers.size > 1) { look.x = e.clientX; look.y = e.clientY; return; } // pinch: no look
+    let dx = e.clientX - look.x, dy = e.clientY - look.y;
     look.x = e.clientX; look.y = e.clientY;
-    euler.setFromQuaternion(camera.quaternion);
-    const sens = isTouch ? 0.0022 : 0.0035;
-    euler.y -= dx * sens;
-    euler.x = Math.max(-1.2, Math.min(1.2, euler.x - dy * sens));
-    camera.quaternion.setFromEuler(euler);
+    // Ignore huge single-event jumps (accidental multi-touch / palm taps).
+    dx = Math.max(-60, Math.min(60, dx));
+    dy = Math.max(-60, Math.min(60, dy));
+    const sens = isTouch ? 0.0016 : 0.0035;
+    targetYaw -= dx * sens;
+    targetPitch = clampPitch(targetPitch - dy * sens);
   });
-  const endLook = e => { if (e.pointerId === look.id) look.active = false; };
+  const endLook = e => {
+    look.pointers.delete(e.pointerId);
+    if (e.pointerId === look.id) { look.active = false; look.id = null; }
+  };
   canvas.addEventListener("pointerup", endLook);
   canvas.addEventListener("pointercancel", endLook);
+  canvas.addEventListener("lostpointercapture", endLook);
 
   // Touch joystick for walking
-  const joyEl = $("joy"), knob = $("knob");
   const joyUpdate = e => {
     const r = joyEl.getBoundingClientRect();
     let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
@@ -406,31 +473,80 @@ async function start() {
     joy.x = dx; joy.y = dy;
     knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
   };
-  joyEl.addEventListener("pointerdown", e => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyUpdate(e); });
+  joyEl.addEventListener("pointerdown", e => {
+    if (joy.id !== null && e.pointerId !== joy.id) return; // one thumb owns the joystick
+    joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyUpdate(e);
+  });
   joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) joyUpdate(e); });
   const joyEnd = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; } };
+  joyEl.addEventListener("lostpointercapture", joyEnd);
   joyEl.addEventListener("pointerup", joyEnd);
   joyEl.addEventListener("pointercancel", joyEnd);
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3();
   const clock = new THREE.Clock();
+
+  // Radial deadzone 0.12, rescaled [0.12..1] -> [0..1], then a gentle quadratic curve.
+  function shapeJoystick(x, y) {
+    const mag = Math.hypot(x, y);
+    if (mag <= JOY_DEADZONE) return [0, 0];
+    const m = Math.min(mag, 1);
+    const rescaled = (m - JOY_DEADZONE) / (1 - JOY_DEADZONE);
+    const curvedMag = rescaled * rescaled;
+    return [x / mag * curvedMag, y / mag * curvedMag];
+  }
+
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (walking) {
+      // ---- Smooth, drift-free look ----
+      const lookAlpha = 1 - Math.exp(-LOOK_EASE * dt);
+      currentYaw += (targetYaw - currentYaw) * lookAlpha;
+      currentPitch += (targetPitch - currentPitch) * lookAlpha;
+      if (Math.abs(targetYaw - currentYaw) < 1e-5) currentYaw = targetYaw;
+      if (Math.abs(targetPitch - currentPitch) < 1e-5) currentPitch = targetPitch;
+      currentPitch = clampPitch(currentPitch);
+      applyLook();
+
+      // ---- Input: keyboard + shaped joystick ----
       let f = 0, s = 0;
       if (keys.has("w") || keys.has("arrowup")) f += 1;
       if (keys.has("s") || keys.has("arrowdown")) f -= 1;
       if (keys.has("d") || keys.has("arrowright")) s += 1;
       if (keys.has("a") || keys.has("arrowleft")) s -= 1;
-      const jx = Math.abs(joy.x) > 0.1 ? joy.x : 0;
-      const jy = Math.abs(joy.y) > 0.1 ? joy.y : 0;
+      const kLen = Math.hypot(f, s);
+      if (kLen > 1) { f /= kLen; s /= kLen; }
+      const [jx, jy] = shapeJoystick(joy.x, joy.y);
       f -= jy; s += jx;
+      const inLen = Math.hypot(f, s);
+      if (inLen > 1) { f /= inLen; s /= inLen; } // diagonals are not faster
+
+      // Target velocity in world X/Z, relative to the smoothed facing direction.
+      let tvX = 0, tvZ = 0;
       if (f || s) {
-        camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
-        right.crossVectors(fwd, camera.up).normalize();
-        const dx = (fwd.x * f + right.x * s) * moveSpeed * dt;
-        const dz = (fwd.z * f + right.z * s) * moveSpeed * dt;
-        tryMoveWalk(dx, dz);
+        fwd.set(-Math.sin(currentYaw), 0, -Math.cos(currentYaw));
+        right.set(Math.cos(currentYaw), 0, -Math.sin(currentYaw));
+        tvX = (fwd.x * f + right.x * s) * moveSpeed;
+        tvZ = (fwd.z * f + right.z * s) * moveSpeed;
+      }
+
+      // ---- Smooth acceleration / deceleration ----
+      const pushing = (f !== 0 || s !== 0);
+      const velAlpha = 1 - Math.exp(-(pushing ? ACCEL_RATE : DECEL_RATE) * dt);
+      velX += (tvX - velX) * velAlpha;
+      velZ += (tvZ - velZ) * velAlpha;
+      if (!pushing) {
+        if (Math.abs(velX) < 1e-4) velX = 0;
+        if (Math.abs(velZ) < 1e-4) velZ = 0;
+      }
+      if (velX !== 0 || velZ !== 0) {
+        const bx = camera.position.x, bz = camera.position.z;
+        tryMoveWalk(velX * dt, velZ * dt);
+        // If collision stopped an axis, drop that velocity so it doesn't keep
+        // pressing into the wall/bed and lurch when released.
+        const mx = camera.position.x - bx, mz = camera.position.z - bz;
+        if (Math.abs(mx) < Math.abs(velX * dt) * 0.5) velX *= 0.5;
+        if (Math.abs(mz) < Math.abs(velZ * dt) * 0.5) velZ *= 0.5;
       }
     } else {
       controls.update();

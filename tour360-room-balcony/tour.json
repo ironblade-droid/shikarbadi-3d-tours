@@ -1,25 +1,31 @@
 {
- "title": "Shikarbadi \u00b7 Room with Balcony",
+ "title": "Shikarbadi \u00b7 Room with Balcony & Bath",
  "rooms": [
   {
    "id": "center",
    "label": "Room Center",
-   "short": "Room Center",
-   "lon": 185.0,
-   "lat": -9.9,
-   "fov": 80,
+   "short": "Center",
+   "lon": 180.0,
+   "lat": -8.6,
+   "fov": 78,
    "hotspots": [
     {
      "to": "bedside",
-     "lon": 96.4,
-     "lat": -30.0,
+     "lon": 221.0,
+     "lat": -26.1,
      "label": "Bedside"
     },
     {
      "to": "doorway",
-     "lon": 224.0,
-     "lat": -18.5,
-     "label": "Balcony Door"
+     "lon": 346.3,
+     "lat": -30.0,
+     "label": "Console & Bath Entry"
+    },
+    {
+     "to": "balcony",
+     "lon": 261.3,
+     "lat": -13.9,
+     "label": "Balcony"
     }
    ],
    "full": "panos/center-4096x2048.jpg",
@@ -31,21 +37,21 @@
    "id": "bedside",
    "label": "Bedside",
    "short": "Bedside",
-   "lon": 240.2,
-   "lat": -5.0,
-   "fov": 80,
+   "lon": 270.0,
+   "lat": -9.7,
+   "fov": 78,
    "hotspots": [
     {
      "to": "center",
-     "lon": 276.4,
-     "lat": -30.0,
+     "lon": 41.0,
+     "lat": -25.4,
      "label": "Room Center"
     },
     {
-     "to": "doorway",
-     "lon": 242.2,
-     "lat": -13.4,
-     "label": "Balcony Door"
+     "to": "balcony",
+     "lon": 289.1,
+     "lat": -19.0,
+     "label": "Balcony"
     }
    ],
    "full": "panos/bedside-4096x2048.jpg",
@@ -54,30 +60,50 @@
    "preview": "panos/bedside-1024x512.jpg"
   },
   {
-   "id": "doorway",
-   "label": "Balcony Door",
-   "short": "Balcony Door",
-   "lon": 270.0,
-   "lat": -0.3,
-   "fov": 82,
+   "id": "balcony",
+   "label": "Balcony",
+   "short": "Balcony",
+   "lon": 265.7,
+   "lat": -1.3,
+   "fov": 84,
    "hotspots": [
     {
-     "to": "balcony",
-     "lon": 270.0,
-     "lat": -30.0,
-     "label": "Balcony"
+     "to": "bedside",
+     "lon": 109.1,
+     "lat": -20.1,
+     "label": "Bedside"
     },
     {
      "to": "center",
-     "lon": 44.0,
-     "lat": -18.5,
+     "lon": 81.3,
+     "lat": -14.3,
+     "label": "Room Center"
+    }
+   ],
+   "full": "panos/balcony-4096x2048.jpg",
+   "mid": "panos/balcony-3072x1536.jpg",
+   "mobile": "panos/balcony-2048x1024.jpg",
+   "preview": "panos/balcony-1024x512.jpg"
+  },
+  {
+   "id": "doorway",
+   "label": "Console & Bath Entry",
+   "short": "Console",
+   "lon": 346.0,
+   "lat": -16.9,
+   "fov": 78,
+   "hotspots": [
+    {
+     "to": "center",
+     "lon": 166.3,
+     "lat": -30.0,
      "label": "Room Center"
     },
     {
-     "to": "bedside",
-     "lon": 62.2,
-     "lat": -13.4,
-     "label": "Bedside"
+     "to": "bathroom",
+     "lon": 331.6,
+     "lat": -19.3,
+     "label": "Attached Bathroom"
     }
    ],
    "full": "panos/doorway-4096x2048.jpg",
@@ -86,60 +112,68 @@
    "preview": "panos/doorway-1024x512.jpg"
   },
   {
-   "id": "balcony",
-   "label": "Balcony",
-   "short": "Balcony",
-   "lon": 270.0,
-   "lat": -2.3,
-   "fov": 85,
+   "id": "bathroom",
+   "label": "Attached Bathroom",
+   "short": "Bathroom",
+   "lon": 43.2,
+   "lat": -15.2,
+   "fov": 82,
    "hotspots": [
     {
      "to": "doorway",
-     "lon": 90.0,
-     "lat": -30.0,
-     "label": "Balcony Door"
+     "lon": 151.6,
+     "lat": -19.3,
+     "label": "Console & Bath Entry"
     }
    ],
-   "full": "panos/balcony-4096x2048.jpg",
-   "mid": "panos/balcony-3072x1536.jpg",
-   "mobile": "panos/balcony-2048x1024.jpg",
-   "preview": "panos/balcony-1024x512.jpg"
+   "full": "panos/bathroom-4096x2048.jpg",
+   "mid": "panos/bathroom-3072x1536.jpg",
+   "mobile": "panos/bathroom-2048x1024.jpg",
+   "preview": "panos/bathroom-1024x512.jpg"
   }
  ],
  "plan": {
   "image": "plan-mini.jpg",
   "rooms": {
    "center": {
-    "x": 0.5616,
-    "y": 0.2429,
-    "w": 0.14,
-    "h": 0.155,
-    "cx": 0.6316,
-    "cy": 0.3204
+    "x": 0.5266,
+    "y": 0.4845,
+    "w": 0.11,
+    "h": 0.11,
+    "cx": 0.5816,
+    "cy": 0.5395
    },
    "bedside": {
-    "x": 0.7633,
-    "y": 0.2682,
-    "w": 0.14,
-    "h": 0.155,
-    "cx": 0.8333,
-    "cy": 0.3456
-   },
-   "doorway": {
-    "x": 0.3072,
-    "y": 0.5342,
-    "w": 0.14,
-    "h": 0.155,
-    "cx": 0.3772,
-    "cy": 0.6117
+    "x": 0.4121,
+    "y": 0.6161,
+    "w": 0.11,
+    "h": 0.11,
+    "cx": 0.4671,
+    "cy": 0.6711
    },
    "balcony": {
-    "x": 0.1668,
-    "y": 0.5342,
-    "w": 0.14,
-    "h": 0.155,
-    "cx": 0.2368,
-    "cy": 0.6117
+    "x": 0.1845,
+    "y": 0.5371,
+    "w": 0.11,
+    "h": 0.11,
+    "cx": 0.2395,
+    "cy": 0.5921
+   },
+   "doorway": {
+    "x": 0.4976,
+    "y": 0.3661,
+    "w": 0.11,
+    "h": 0.11,
+    "cx": 0.5526,
+    "cy": 0.4211
+   },
+   "bathroom": {
+    "x": 0.3818,
+    "y": 0.1516,
+    "w": 0.11,
+    "h": 0.11,
+    "cx": 0.4368,
+    "cy": 0.2066
    }
   }
  }

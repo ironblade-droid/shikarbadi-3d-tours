@@ -191,10 +191,10 @@
         prev.y = e.clientY;
 
         if (activePointers.size === 1) {
-          // Natural drag: swiping right pulls the room right (yaw += dx), swiping down pulls ceiling down (pitch -= dy)
-          const sens = 0.0036 * (currentHfov / 74);
+          // Exact 1:1 finger-locked drag: room pixel stays glued under your fingertip in both X and Y
+          const sens = THREE.MathUtils.degToRad(camera.fov) / Math.max(window.innerHeight, 1);
           yaw += dx * sens;
-          pitch = THREE.MathUtils.clamp(pitch - dy * sens, -1.35, 1.35);
+          pitch = THREE.MathUtils.clamp(pitch + dy * sens, -1.35, 1.35);
         } else if (activePointers.size === 2) {
           const pts = Array.from(activePointers.values());
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>360° Interactive Walkthrough — Shikarbadi 3D Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🏨</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -209,19 +210,19 @@
         loader.classList.add('hidden');
       });
 
-      // Camera state
-      let yaw = 0;      // radians (0 = looking toward initial center view)
-      let pitch = 0;    // radians (-78°..+78°)
+      // Camera state — open facing the spacious bed & room
+      let yaw = 1.25;
+      let pitch = -0.04;
       const pos = new THREE.Vector3(0, 0, 0);
       let walkPhase = 0;
 
-      // Smooth preset glide targets
+      // Smooth preset glide targets (aligned to Three.js -sin(yaw), -cos(yaw) forward)
       let glideTarget = null;
       const SPOTS = {
-        center:  { x: 0.0,   z: 0.0,   yaw: 0.0,   pitch: 0.0 },
-        bed:     { x: -1.35, z: -0.95, yaw: -0.95, pitch: -0.10 },
-        tv:      { x: 1.45,  z: 0.85,  yaw: 2.10,  pitch: 0.02 },
-        door:    { x: 0.35,  z: 1.65,  yaw: 2.90,  pitch: -0.05 }
+        center:  { x: 0.0,   z: 0.0,   yaw: 1.25,  pitch: -0.04 },
+        bed:     { x: -1.15, z: -0.38, yaw: 1.25,  pitch: -0.08 },
+        tv:      { x: 1.25,  z: 0.22,  yaw: -1.75, pitch: 0.00 },
+        door:    { x: -0.05, z: 1.45,  yaw: 3.10,  pitch: -0.04 }
       };
 
       // --- Look Controls (Touch & Mouse) ---

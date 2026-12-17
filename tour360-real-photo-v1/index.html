@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>360° Interactive Walkthrough — Shikarbadi 3D Studio</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🏨</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏨</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -15,7 +15,6 @@
     #viewer { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
     #viewer.dragging { cursor: grabbing; }
 
-    /* Top-right title pill */
     .badge {
       position: fixed; top: 14px; right: 14px; z-index: 20;
       background: rgba(18, 18, 22, 0.72); color: #fff;
@@ -26,7 +25,6 @@
       pointer-events: none;
     }
 
-    /* Top-left zoom & utility buttons */
     .controls {
       position: fixed; top: 14px; left: 14px; z-index: 20;
       display: flex; flex-direction: column; gap: 6px;
@@ -43,7 +41,6 @@
     .ctrl-btn:active { transform: scale(0.92); background: #e4e4e7; }
     .ctrl-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* Bottom-left virtual joystick */
     .joy-wrap {
       position: fixed; left: 20px; bottom: 24px; z-index: 25;
       display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -57,7 +54,7 @@
       touch-action: none;
     }
     .joy-arrow {
-      position: absolute; color: rgba(255,255,255,0.45);
+      position: absolute; color: rgba(255,255,255,0.48);
       font-size: 10px; line-height: 1; pointer-events: none;
     }
     .joy-arrow.up    { top: 7px; left: 50%; transform: translateX(-50%); }
@@ -75,12 +72,11 @@
       will-change: transform;
     }
     .joy-label {
-      font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.85);
+      font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.88);
       background: rgba(18, 18, 22, 0.58); padding: 3px 9px; border-radius: 999px;
       backdrop-filter: blur(6px); letter-spacing: 0.2px; pointer-events: none;
     }
 
-    /* Bottom-right viewpoint quick-step pills */
     .spots {
       position: fixed; right: 14px; bottom: 26px; z-index: 25;
       display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
@@ -96,7 +92,6 @@
     .spot-btn:active { transform: scale(0.95); }
     .spot-btn.active { background: rgba(255,255,255,0.92); color: #111; border-color: #fff; }
 
-    /* Loading overlay */
     #loader {
       position: fixed; inset: 0; z-index: 50;
       background: #111; color: #fff;
@@ -129,7 +124,7 @@
   <div class="controls">
     <button class="ctrl-btn" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
     <button class="ctrl-btn" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
-    <button class="ctrl-btn" id="btnReset" title="Reset to center" aria-label="Reset view">
+    <button class="ctrl-btn" id="btnReset" title="Reset view" aria-label="Reset view">
       <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
     </button>
     <button class="ctrl-btn" id="btnFS" title="Fullscreen" aria-label="Fullscreen">
@@ -145,7 +140,7 @@
       <span class="joy-arrow right">►</span>
       <div class="joy-knob" id="joyKnob"></div>
     </div>
-    <div class="joy-label">Move · Drag to look</div>
+    <div class="joy-label">Steer · Drag to look</div>
   </div>
 
   <div class="spots" id="spots">
@@ -161,7 +156,6 @@
       const container = document.getElementById('viewer');
       const loader = document.getElementById('loader');
 
-      // Scene & Renderer
       const scene = new THREE.Scene();
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -169,30 +163,26 @@
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
-      // Camera with capped non-fisheye FOV (horizontal FOV target 74°, capped 48°..84°)
-      let targetHfov = 74;
-      const MIN_HFOV = 48;
-      const MAX_HFOV = 84;
+      // Distortion-free optical FOV (horizontal FOV capped 42°..80°, camera locked at optical center 0,0,0)
+      let currentHfov = 74;
+      const MIN_HFOV = 42;
+      const MAX_HFOV = 80;
 
       function hfovToVfov(hfovDeg, aspect) {
         const hRad = THREE.MathUtils.degToRad(hfovDeg);
-        // On tall portrait phones, keep vfov natural (<= 72°) so room doesn't stretch vertically
         const rawV = 2 * Math.atan(Math.tan(hRad / 2) / aspect);
-        const vDeg = THREE.MathUtils.radToDeg(rawV);
-        return THREE.MathUtils.clamp(vDeg, 40, 74);
+        return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(rawV), 34, 72);
       }
 
       const camera = new THREE.PerspectiveCamera(
-        hfovToVfov(targetHfov, window.innerWidth / window.innerHeight),
+        hfovToVfov(currentHfov, window.innerWidth / window.innerHeight),
         window.innerWidth / window.innerHeight,
-        0.05,
+        0.1,
         100
       );
+      camera.position.set(0, 0, 0);
 
-      // Inverted sphere of radius 6.0m for smooth parallax room walkthrough
-      const SPHERE_RADIUS = 6.0;
-      const MAX_WALK_RADIUS = 2.35; // Safe interior bounds so walls never distort or clip
-      const geo = new THREE.SphereGeometry(SPHERE_RADIUS, 96, 64);
+      const geo = new THREE.SphereGeometry(10, 96, 64);
       geo.scale(-1, 1, 1);
 
       const texLoader = new THREE.TextureLoader();
@@ -202,30 +192,32 @@
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        const mat = new THREE.MeshBasicMaterial({ map: tex });
-        const mesh = new THREE.Mesh(geo, mat);
-        // Align equirectangular yaw=0 with -Z forward
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex }));
         mesh.rotation.y = -Math.PI / 2;
         scene.add(mesh);
         loader.classList.add('hidden');
       });
 
-      // Camera state — open facing the spacious bed & room
+      // Camera orientation — locked at exact optical center (0,0,0) so straight walls NEVER bend
       let yaw = 1.25;
       let pitch = -0.04;
-      const pos = new THREE.Vector3(0, 0, 0);
-      let walkPhase = 0;
-
-      // Smooth preset glide targets (aligned to Three.js -sin(yaw), -cos(yaw) forward)
       let glideTarget = null;
+
       const SPOTS = {
-        center:  { x: 0.0,   z: 0.0,   yaw: 1.25,  pitch: -0.04 },
-        bed:     { x: -1.15, z: -0.38, yaw: 1.25,  pitch: -0.08 },
-        tv:      { x: 1.25,  z: 0.22,  yaw: -1.75, pitch: 0.00 },
-        door:    { x: -0.05, z: 1.45,  yaw: 3.10,  pitch: -0.04 }
+        center: { yaw: 1.25,  pitch: -0.04, hfov: 74 },
+        bed:    { yaw: 1.25,  pitch: -0.14, hfov: 56 },
+        tv:     { yaw: -1.75, pitch: 0.00,  hfov: 58 },
+        door:   { yaw: 3.10,  pitch: -0.04, hfov: 58 }
       };
 
-      // --- Look Controls (Touch & Mouse) ---
+      function updateCameraFov() {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.fov = hfovToVfov(currentHfov, aspect);
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+      }
+
+      // --- Drag to Look ---
       let lookPointerId = null;
       let lastX = 0, lastY = 0;
 
@@ -245,7 +237,7 @@
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        const sens = 0.0036 * (targetHfov / 74);
+        const sens = 0.0036 * (currentHfov / 74);
         yaw -= dx * sens;
         pitch = THREE.MathUtils.clamp(pitch + dy * sens, -1.35, 1.35);
       });
@@ -258,26 +250,19 @@
       renderer.domElement.addEventListener('pointerup', endLook);
       renderer.domElement.addEventListener('pointercancel', endLook);
 
-      // Mouse wheel zoom (capped non-fisheye)
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
-        targetHfov = THREE.MathUtils.clamp(targetHfov + e.deltaY * 0.03, MIN_HFOV, MAX_HFOV);
+        glideTarget = null;
+        currentHfov = THREE.MathUtils.clamp(currentHfov + e.deltaY * 0.03, MIN_HFOV, MAX_HFOV);
         updateCameraFov();
       }, { passive: false });
 
-      function updateCameraFov() {
-        const aspect = window.innerWidth / window.innerHeight;
-        camera.fov = hfovToVfov(targetHfov, aspect);
-        camera.aspect = aspect;
-        camera.updateProjectionMatrix();
-      }
-
-      // --- Virtual Joystick (Multi-touch & Mouse) ---
+      // --- Distortion-Free Virtual Joystick (Left/Right = smooth turn, Up/Down = optical step-in / step-out) ---
       const joyBase = document.getElementById('joyBase');
       const joyKnob = document.getElementById('joyKnob');
       let joyPointerId = null;
-      let joyVecX = 0; // -1..1 (strafe left/right)
-      let joyVecY = 0; // -1..1 (forward/back; -1 is up/forward)
+      let joyVecX = 0;
+      let joyVecY = 0;
       const MAX_JOY_DIST = 38;
 
       function updateJoyFromClient(cx, cy) {
@@ -303,13 +288,11 @@
         joyBase.setPointerCapture(e.pointerId);
         updateJoyFromClient(e.clientX, e.clientY);
       });
-
       joyBase.addEventListener('pointermove', (e) => {
         if (e.pointerId !== joyPointerId) return;
         e.stopPropagation();
         updateJoyFromClient(e.clientX, e.clientY);
       });
-
       function endJoy(e) {
         if (e.pointerId !== joyPointerId) return;
         joyPointerId = null;
@@ -327,25 +310,22 @@
 
       // --- Buttons & Viewpoint Pills ---
       document.getElementById('btnZoomIn').addEventListener('click', () => {
-        targetHfov = THREE.MathUtils.clamp(targetHfov - 8, MIN_HFOV, MAX_HFOV);
+        glideTarget = null;
+        currentHfov = THREE.MathUtils.clamp(currentHfov - 8, MIN_HFOV, MAX_HFOV);
         updateCameraFov();
       });
       document.getElementById('btnZoomOut').addEventListener('click', () => {
-        targetHfov = THREE.MathUtils.clamp(targetHfov + 8, MIN_HFOV, MAX_HFOV);
+        glideTarget = null;
+        currentHfov = THREE.MathUtils.clamp(currentHfov + 8, MIN_HFOV, MAX_HFOV);
         updateCameraFov();
       });
       document.getElementById('btnReset').addEventListener('click', () => {
         glideTarget = { ...SPOTS.center };
-        targetHfov = 74;
-        updateCameraFov();
         setActiveSpot('center');
       });
       document.getElementById('btnFS').addEventListener('click', () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.();
-        } else {
-          document.exitFullscreen?.();
-        }
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
       });
 
       function setActiveSpot(name) {
@@ -367,7 +347,6 @@
         updateCameraFov();
       });
 
-      // --- Animation Loop ---
       const clock = new THREE.Clock();
       const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
@@ -375,57 +354,37 @@
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
 
-        // Combine joystick + keyboard
-        let moveForward = -joyVecY;
-        let moveRight = joyVecX;
-        if (keys['KeyW'] || keys['ArrowUp'])    moveForward += 1;
-        if (keys['KeyS'] || keys['ArrowDown'])  moveForward -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
-        if (keys['KeyA'] || keys['ArrowLeft'])  moveRight -= 1;
+        let steerX = joyVecX;
+        let stepY = -joyVecY; // +1 = push up (step closer), -1 = pull down (step back)
+        if (keys['KeyD'] || keys['ArrowRight']) steerX += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'])  steerX -= 1;
+        if (keys['KeyW'] || keys['ArrowUp'])    stepY += 1;
+        if (keys['KeyS'] || keys['ArrowDown'])  stepY -= 1;
 
-        const mag = Math.hypot(moveForward, moveRight);
-        if (mag > 0.05) {
-          const speed = 1.65; // meters/sec
-          const nf = moveForward / Math.max(mag, 1);
-          const nr = moveRight / Math.max(mag, 1);
-          // Forward vector in XZ from yaw (yaw=0 looks down -Z)
-          const sinY = Math.sin(yaw);
-          const cosY = Math.cos(yaw);
-          const dx = (-sinY * nf + cosY * nr) * speed * dt;
-          const dz = (-cosY * nf - sinY * nr) * speed * dt;
-          pos.x += dx;
-          pos.z += dz;
-
-          // Clamp softly inside safe walking circle
-          const r = Math.hypot(pos.x, pos.z);
-          if (r > MAX_WALK_RADIUS) {
-            pos.x = (pos.x / r) * MAX_WALK_RADIUS;
-            pos.z = (pos.z / r) * MAX_WALK_RADIUS;
+        if (Math.abs(steerX) > 0.04) {
+          yaw -= steerX * 1.15 * dt;
+        }
+        if (Math.abs(stepY) > 0.04) {
+          const nextHfov = THREE.MathUtils.clamp(currentHfov - stepY * 26 * dt, MIN_HFOV, MAX_HFOV);
+          if (Math.abs(nextHfov - currentHfov) > 0.001) {
+            currentHfov = nextHfov;
+            updateCameraFov();
           }
-
-          // Subtle natural walking head-bob
-          walkPhase += dt * 7.5 * Math.min(mag, 1);
-          pos.y = Math.sin(walkPhase) * 0.016;
-        } else {
-          pos.y *= 0.88;
         }
 
-        // Smooth glide to preset spot if selected
         if (glideTarget) {
           const k = 1 - Math.exp(-5.5 * dt);
-          pos.x = THREE.MathUtils.lerp(pos.x, glideTarget.x, k);
-          pos.z = THREE.MathUtils.lerp(pos.z, glideTarget.z, k);
-          // Shortest angular delta for yaw
           let dy = ((glideTarget.yaw - yaw + Math.PI) % (2 * Math.PI)) - Math.PI;
           if (dy < -Math.PI) dy += 2 * Math.PI;
           yaw += dy * k;
           pitch = THREE.MathUtils.lerp(pitch, glideTarget.pitch, k);
-          if (Math.hypot(pos.x - glideTarget.x, pos.z - glideTarget.z) < 0.015 && Math.abs(dy) < 0.015) {
+          currentHfov = THREE.MathUtils.lerp(currentHfov, glideTarget.hfov, k);
+          updateCameraFov();
+          if (Math.abs(dy) < 0.01 && Math.abs(currentHfov - glideTarget.hfov) < 0.2) {
             glideTarget = null;
           }
         }
 
-        camera.position.copy(pos);
         euler.set(pitch, yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(euler);
         renderer.render(scene, camera);

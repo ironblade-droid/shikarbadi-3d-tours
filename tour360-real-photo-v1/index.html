@@ -41,56 +41,23 @@
     .ctrl-btn:active { transform: scale(0.92); background: #e4e4e7; }
     .ctrl-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .joy-wrap {
-      position: fixed; left: 20px; bottom: 24px; z-index: 25;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-    }
-    .joy-base {
-      position: relative; width: 118px; height: 118px; border-radius: 50%;
-      background: rgba(18, 18, 22, 0.52);
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 6px 24px rgba(0,0,0,0.35);
-      touch-action: none;
-    }
-    .joy-arrow {
-      position: absolute; color: rgba(255,255,255,0.48);
-      font-size: 10px; line-height: 1; pointer-events: none;
-    }
-    .joy-arrow.up    { top: 7px; left: 50%; transform: translateX(-50%); }
-    .joy-arrow.down  { bottom: 7px; left: 50%; transform: translateX(-50%); }
-    .joy-arrow.left  { left: 8px; top: 50%; transform: translateY(-50%); }
-    .joy-arrow.right { right: 8px; top: 50%; transform: translateY(-50%); }
-    .joy-knob {
-      position: absolute; left: 50%; top: 50%;
-      width: 46px; height: 46px; margin-left: -23px; margin-top: -23px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ffffff, #d4d4d8);
-      border: 2px solid rgba(255,255,255,0.9);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.42);
-      pointer-events: none;
-      will-change: transform;
-    }
-    .joy-label {
-      font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.88);
-      background: rgba(18, 18, 22, 0.58); padding: 3px 9px; border-radius: 999px;
-      backdrop-filter: blur(6px); letter-spacing: 0.2px; pointer-events: none;
-    }
-
     .spots {
-      position: fixed; right: 14px; bottom: 26px; z-index: 25;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 25;
+      display: flex; flex-direction: row; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 999px;
+      background: rgba(18, 18, 22, 0.56);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.16);
+      max-width: calc(100vw - 24px);
     }
     .spot-btn {
-      background: rgba(18, 18, 22, 0.68); color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
-      padding: 7px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 500; cursor: pointer;
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      transition: background 0.15s ease, transform 0.1s ease;
+      background: transparent; color: rgba(255,255,255,0.9);
+      border: none; padding: 7px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
     .spot-btn:active { transform: scale(0.95); }
-    .spot-btn.active { background: rgba(255,255,255,0.92); color: #111; border-color: #fff; }
+    .spot-btn.active { background: rgba(255,255,255,0.94); color: #111; }
 
     #loader {
       position: fixed; inset: 0; z-index: 50;
@@ -105,10 +72,6 @@
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    @media (min-width: 720px) {
-      .spots { flex-direction: row; right: 20px; bottom: 28px; }
-    }
   </style>
 </head>
 <body>
@@ -119,7 +82,7 @@
 
   <div id="viewer"></div>
 
-  <div class="badge">360° Interactive Walkthrough</div>
+  <div class="badge">360° Real-Photo Walkthrough</div>
 
   <div class="controls">
     <button class="ctrl-btn" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
@@ -130,17 +93,6 @@
     <button class="ctrl-btn" id="btnFS" title="Fullscreen" aria-label="Fullscreen">
       <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
     </button>
-  </div>
-
-  <div class="joy-wrap">
-    <div class="joy-base" id="joyBase">
-      <span class="joy-arrow up">▲</span>
-      <span class="joy-arrow down">▼</span>
-      <span class="joy-arrow left">◄</span>
-      <span class="joy-arrow right">►</span>
-      <div class="joy-knob" id="joyKnob"></div>
-    </div>
-    <div class="joy-label">Steer · Drag to look</div>
   </div>
 
   <div class="spots" id="spots">
@@ -163,7 +115,6 @@
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
-      // Distortion-free optical FOV (horizontal FOV capped 42°..80°, camera locked at optical center 0,0,0)
       let currentHfov = 74;
       const MIN_HFOV = 42;
       const MAX_HFOV = 80;
@@ -198,7 +149,6 @@
         loader.classList.add('hidden');
       });
 
-      // Camera orientation — locked at exact optical center (0,0,0) so straight walls NEVER bend
       let yaw = 1.25;
       let pitch = -0.04;
       let glideTarget = null;
@@ -217,38 +167,53 @@
         camera.updateProjectionMatrix();
       }
 
-      // --- Drag to Look ---
-      let lookPointerId = null;
-      let lastX = 0, lastY = 0;
+      // --- Natural Drag-to-Look & Pinch-to-Zoom ---
+      const activePointers = new Map();
+      let lastPinchDist = null;
 
       renderer.domElement.addEventListener('pointerdown', (e) => {
-        if (lookPointerId !== null) return;
-        lookPointerId = e.pointerId;
-        lastX = e.clientX;
-        lastY = e.clientY;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         glideTarget = null;
         container.classList.add('dragging');
         renderer.domElement.setPointerCapture(e.pointerId);
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
       });
 
       renderer.domElement.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== lookPointerId) return;
-        const dx = e.clientX - lastX;
-        const dy = e.clientY - lastY;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        const sens = 0.0036 * (currentHfov / 74);
-        yaw -= dx * sens;
-        pitch = THREE.MathUtils.clamp(pitch + dy * sens, -1.35, 1.35);
+        const prev = activePointers.get(e.pointerId);
+        if (!prev) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        prev.x = e.clientX;
+        prev.y = e.clientY;
+
+        if (activePointers.size === 1) {
+          // Natural drag: swiping right pulls the room right (yaw += dx), swiping down pulls ceiling down (pitch -= dy)
+          const sens = 0.0036 * (currentHfov / 74);
+          yaw += dx * sens;
+          pitch = THREE.MathUtils.clamp(pitch - dy * sens, -1.35, 1.35);
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist !== null) {
+            const delta = lastPinchDist - dist;
+            currentHfov = THREE.MathUtils.clamp(currentHfov + delta * 0.14, MIN_HFOV, MAX_HFOV);
+            updateCameraFov();
+          }
+          lastPinchDist = dist;
+        }
       });
 
-      function endLook(e) {
-        if (e.pointerId !== lookPointerId) return;
-        lookPointerId = null;
-        container.classList.remove('dragging');
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        if (activePointers.size === 0) container.classList.remove('dragging');
       }
-      renderer.domElement.addEventListener('pointerup', endLook);
-      renderer.domElement.addEventListener('pointercancel', endLook);
+      renderer.domElement.addEventListener('pointerup', endPointer);
+      renderer.domElement.addEventListener('pointercancel', endPointer);
 
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -256,57 +221,6 @@
         currentHfov = THREE.MathUtils.clamp(currentHfov + e.deltaY * 0.03, MIN_HFOV, MAX_HFOV);
         updateCameraFov();
       }, { passive: false });
-
-      // --- Distortion-Free Virtual Joystick (Left/Right = smooth turn, Up/Down = optical step-in / step-out) ---
-      const joyBase = document.getElementById('joyBase');
-      const joyKnob = document.getElementById('joyKnob');
-      let joyPointerId = null;
-      let joyVecX = 0;
-      let joyVecY = 0;
-      const MAX_JOY_DIST = 38;
-
-      function updateJoyFromClient(cx, cy) {
-        const rect = joyBase.getBoundingClientRect();
-        const midX = rect.left + rect.width / 2;
-        const midY = rect.top + rect.height / 2;
-        let dx = cx - midX;
-        let dy = cy - midY;
-        const dist = Math.hypot(dx, dy);
-        if (dist > MAX_JOY_DIST) {
-          dx = (dx / dist) * MAX_JOY_DIST;
-          dy = (dy / dist) * MAX_JOY_DIST;
-        }
-        joyKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        joyVecX = dx / MAX_JOY_DIST;
-        joyVecY = dy / MAX_JOY_DIST;
-      }
-
-      joyBase.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        joyPointerId = e.pointerId;
-        glideTarget = null;
-        joyBase.setPointerCapture(e.pointerId);
-        updateJoyFromClient(e.clientX, e.clientY);
-      });
-      joyBase.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== joyPointerId) return;
-        e.stopPropagation();
-        updateJoyFromClient(e.clientX, e.clientY);
-      });
-      function endJoy(e) {
-        if (e.pointerId !== joyPointerId) return;
-        joyPointerId = null;
-        joyVecX = 0;
-        joyVecY = 0;
-        joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
-      }
-      joyBase.addEventListener('pointerup', endJoy);
-      joyBase.addEventListener('pointercancel', endJoy);
-
-      // --- Keyboard WASD / Arrow Keys ---
-      const keys = {};
-      window.addEventListener('keydown', (e) => { keys[e.code] = true; glideTarget = null; });
-      window.addEventListener('keyup',   (e) => { keys[e.code] = false; });
 
       // --- Buttons & Viewpoint Pills ---
       document.getElementById('btnZoomIn').addEventListener('click', () => {
@@ -353,24 +267,6 @@
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
-
-        let steerX = joyVecX;
-        let stepY = -joyVecY; // +1 = push up (step closer), -1 = pull down (step back)
-        if (keys['KeyD'] || keys['ArrowRight']) steerX += 1;
-        if (keys['KeyA'] || keys['ArrowLeft'])  steerX -= 1;
-        if (keys['KeyW'] || keys['ArrowUp'])    stepY += 1;
-        if (keys['KeyS'] || keys['ArrowDown'])  stepY -= 1;
-
-        if (Math.abs(steerX) > 0.04) {
-          yaw -= steerX * 1.15 * dt;
-        }
-        if (Math.abs(stepY) > 0.04) {
-          const nextHfov = THREE.MathUtils.clamp(currentHfov - stepY * 26 * dt, MIN_HFOV, MAX_HFOV);
-          if (Math.abs(nextHfov - currentHfov) > 0.001) {
-            currentHfov = nextHfov;
-            updateCameraFov();
-          }
-        }
 
         if (glideTarget) {
           const k = 1 - Math.exp(-5.5 * dt);
